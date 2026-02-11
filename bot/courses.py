@@ -8,11 +8,11 @@ from telegram.ext import (
     ContextTypes,
     ConversationHandler,
 )
-from bot.db import (
+from db import (
     get_distinct_languages, get_distinct_locations, get_distinct_levels,
     get_distinct_names, get_courses_by_filter, get_courses_by_level,
 )
-from bot.formatters import get_flag, format_courses, format_all_courses
+from formatters import get_flag, format_courses, format_all_courses
 
 # --- Configuration & States ---
 class State(IntEnum):

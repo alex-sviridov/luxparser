@@ -111,6 +111,19 @@ def get_courses_by_level(language: str, level: str, location: str = None, show_u
     query = _build_where(f"{select_stmt} FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params), as_dict=True)
 
+def get_pinned_courses(userid: int, show_unavailable: bool = True) -> list[dict]:
+    select_stmt = (
+        "SELECT courses.*, 1 as is_subscribed FROM courses"
+        " INNER JOIN subscriptions ON subscriptions.course_id = courses.id"
+        " AND subscriptions.user_id = ?"
+    )
+    conds = []
+    if not show_unavailable:
+        conds.append(STATUS_FILTER)
+    where_clause = " WHERE " + " AND ".join(conds) if conds else ""
+    query = f"{select_stmt}{where_clause} ORDER BY name"
+    return _execute_query(query, (userid,), as_dict=True)
+
 def get_distinct_languages(show_unavailable: bool = True) -> list[str]:
     query = _build_where("SELECT DISTINCT language FROM courses", [], show_unavailable)
     return _execute_query(query)
@@ -138,3 +151,20 @@ def get_distinct_names(language: str, level: str, location: str = None, show_una
     
     query = _build_where("SELECT DISTINCT name FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params))
+
+# --- Notification API ---
+
+def get_recently_updated_courses(since_iso: str) -> list[dict]:
+    """Return all courses updated after the given ISO timestamp."""
+    return _execute_query(
+        "SELECT * FROM courses WHERE updated_at > ? ORDER BY language, level, name",
+        (since_iso,),
+        as_dict=True
+    )
+
+def get_subscribers_for_course(course_id: int) -> list[int]:
+    """Return list of user_ids subscribed to the given course."""
+    return _execute_query(
+        "SELECT user_id FROM subscriptions WHERE course_id = ?",
+        (str(course_id),)
+    )

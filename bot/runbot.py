@@ -4,8 +4,8 @@ import os
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
-from bot.courses import build_courses_handler
-from bot.pin import pin_course
+from courses import build_courses_handler
+from pin import pin_course, pinned_command
 
 # Load environment variables from .env file
 load_dotenv()
@@ -48,6 +48,7 @@ def main() -> None:
     # Add handlers
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("help", help_command))
+    application.add_handler(CommandHandler("pinned", pinned_command))
     application.add_handler(build_courses_handler())
 
     # Start polling

@@ -28,3 +28,6 @@ Thumbs.db
 # Database
 *.db
 *.sqlite3
+
+# Notify touchfile
+.last_notify
