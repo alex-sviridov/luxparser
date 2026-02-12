@@ -11,6 +11,9 @@ run:
 parse-inll:
 	venv/bin/python -m bot.parser_inll
 
+parse-ve:
+	venv/bin/python -m bot.parser_vensemble
+
 notify:
 	venv/bin/python -m bot.notifybot
 

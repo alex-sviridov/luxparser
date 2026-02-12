@@ -17,6 +17,11 @@ LANGUAGE_MAP = {
     "FR": "French",
     "DE": "German",
 }
+MODULE_MAP = {
+    "VEM1-DFC": "1. Fundamental Rights of Citizen",
+    "VEM2-IEC": "2. The state and municipal institutions",
+    "VEM3-HIE": "3. The history of the Grand Duchy",
+}
 
 log = logging.getLogger(__name__)
 
@@ -44,12 +49,14 @@ def transform_course(raw):
     date_str = raw.get("dateCours", "")
     time_str = raw.get("horaireCours", "")
     duration_str = raw.get("dureeLib", "")
+    module = MODULE_MAP.get(code[:8], code[:8])
 
     return {
         "id": raw["id"],
         "code": code,
         "language": LANGUAGE_MAP.get(raw.get("codeLangue", ""), raw.get("codeLangue", "Unknown")),
-        "level": code[:8],
+        "level": code[:9],
+        "module": module,
         "name": raw.get("intitule", ""),
         "location": raw.get("villeFormation", ""),
         "schedule": f"{date_str} {time_str} ({duration_str})",
@@ -70,6 +77,7 @@ def sync_courses_db(courses, db_path):
             id INTEGER PRIMARY KEY,
             code TEXT,
             language TEXT,
+            module TEXT,
             level TEXT,
             name TEXT,
             location TEXT,
@@ -101,12 +109,12 @@ def sync_courses_db(courses, db_path):
             # New course
             cursor.execute('''
                 INSERT INTO courses_vensemble
-                    (id, code, language, level, name, location, schedule,
+                    (id, code, language, level, module, name, location, schedule,
                      places, is_available, url, updated_at, deleted_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
             ''', (
                 course["id"], course["code"], course["language"],
-                course["level"], course["name"], course["location"],
+                course["level"], course["module"], course["name"], course["location"],
                 course["schedule"], course["places"], course["is_available"],
                 course["url"], now,
             ))

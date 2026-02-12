@@ -41,6 +41,7 @@ SCRAPER_BASE_URL = "https://myinl.inll.lu/"
 LANGUAGE_FLAGS = {
     "English": "\U0001f1ec\U0001f1e7",
     "French": "\U0001f1eb\U0001f1f7",
+    "German": "\U0001f1e9\U0001f1ea",
     "Luxembourgish": "\U0001f1f1\U0001f1fa",
 }
 

@@ -201,8 +201,8 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 def build_courses_handler() -> ConversationHandler:
     return ConversationHandler(
         entry_points=[
-            CommandHandler("courses", start_courses),
-            CommandHandler("available", start_courses)
+            CommandHandler("inll", start_courses),
+            CommandHandler("inll_available", start_courses)
         ],
         states={
             State.LANGUAGE: [CallbackQueryHandler(select_location, pattern=r"^lang:")],
