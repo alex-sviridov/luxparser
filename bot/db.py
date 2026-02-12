@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 
-import os
-from dotenv import load_dotenv
 import sqlite3
 
-load_dotenv()
-DB_PATH = os.environ.get("DB_PATH", "courses.db")
+from bot.config import DB_PATH
+
 # Change this to match your actual database column for availability
 STATUS_FILTER = "state LIKE '%register%'"
 
@@ -49,15 +47,15 @@ def _build_where(base_query: str, conditions: list, show_unavailable: bool):
     """Appends availability filter and ORDER BY clause dynamically."""
     if not show_unavailable:
         conditions.append(STATUS_FILTER)
-    
+
     where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
-    
+
     # Improved order_col extraction
     if "DISTINCT" in base_query:
         order_col = base_query.split("DISTINCT")[-1].split("FROM")[0].strip()
     else:
         order_col = "name"
-    
+
     return f"{base_query} {where_clause} ORDER BY {order_col}"
 
 # --- Subscription API ---
@@ -84,14 +82,15 @@ def get_courses_by_filter(language: str, level: str, name: str, location: str = 
     if location:
         conds.append("location = ?")
         params.append(location)
-    
+
     # Subquery to check for subscription status
     select_stmt = "SELECT courses.*"
     if userid:
-        select_stmt += f", EXISTS(SELECT 1 FROM subscriptions WHERE user_id = {int(userid)} AND course_id = courses.id) as is_subscribed"
+        select_stmt += ", EXISTS(SELECT 1 FROM subscriptions WHERE user_id = ? AND course_id = courses.id) as is_subscribed"
+        params.insert(0, int(userid))
     else:
         select_stmt += ", 0 as is_subscribed"
-    
+
     query = _build_where(f"{select_stmt} FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params), as_dict=True)
 
@@ -104,10 +103,11 @@ def get_courses_by_level(language: str, level: str, location: str = None, show_u
 
     select_stmt = "SELECT courses.*"
     if userid:
-        select_stmt += f", EXISTS(SELECT 1 FROM subscriptions WHERE user_id = {int(userid)} AND course_id = courses.id) as is_subscribed"
+        select_stmt += ", EXISTS(SELECT 1 FROM subscriptions WHERE user_id = ? AND course_id = courses.id) as is_subscribed"
+        params.insert(0, int(userid))
     else:
         select_stmt += ", 0 as is_subscribed"
-    
+
     query = _build_where(f"{select_stmt} FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params), as_dict=True)
 
@@ -138,7 +138,7 @@ def get_distinct_levels(language: str, location: str = None, show_unavailable: b
     if location:
         conds.append("location = ?")
         params.append(location)
-    
+
     query = _build_where("SELECT DISTINCT level FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params))
 
@@ -148,16 +148,16 @@ def get_distinct_names(language: str, level: str, location: str = None, show_una
     if location:
         conds.append("location = ?")
         params.append(location)
-    
+
     query = _build_where("SELECT DISTINCT name FROM courses", conds, show_unavailable)
     return _execute_query(query, tuple(params))
 
 # --- Notification API ---
 
 def get_recently_updated_courses(since_iso: str) -> list[dict]:
-    """Return all courses updated after the given ISO timestamp."""
+    """Return available courses updated after the given ISO timestamp."""
     return _execute_query(
-        "SELECT * FROM courses WHERE updated_at > ? ORDER BY language, level, name",
+        f"SELECT * FROM courses WHERE updated_at > ? AND {STATUS_FILTER} ORDER BY language, level, name",
         (since_iso,),
         as_dict=True
     )

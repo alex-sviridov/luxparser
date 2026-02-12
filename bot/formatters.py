@@ -1,16 +1,7 @@
 # -*- coding: utf-8 -*-
 
-import os
-from dotenv import load_dotenv
+from bot.config import LANGUAGE_FLAGS, BOT_USERNAME
 
-LANGUAGE_FLAGS = {
-    "English": "🇬🇧",
-    "French": "🇫🇷",
-    "Luxembourgish": "🇱🇺",
-}
-
-load_dotenv()
-BOT_USERNAME = os.environ.get("BOT_USERNAME")
 
 def get_flag(language: str) -> str:
     """Get flag emoji for a language"""
@@ -23,11 +14,11 @@ def format_status(course: dict) -> tuple[str, str]:
     url = course.get('url', '')
 
     if state == 'sold out':
-        return "🔴", "Sold out"
+        return "\U0001f534", "Sold out"
     elif state in ('sign in / register', ''):
-        return "🟢", f'<a href="{url}">Available</a>'
+        return "\U0001f7e2", f'<a href="{url}">Available</a>'
     else:
-        return "⚪", course.get('state', 'Unknown')
+        return "\u26aa", course.get('state', 'Unknown')
 
 
 def _format_course_group(courses: list[dict], show_name: bool = True) -> str:
@@ -55,19 +46,19 @@ def _format_course_group(courses: list[dict], show_name: bool = True) -> str:
         for c in location_courses:
             price = int(float(c['price']))
             emoji, status = format_status(c)
-            
+
             # Construct the base line
-            line = f"{emoji} {c['schedule']} - {price}€ - {status}"
-            
+            line = f"{emoji} {c['schedule']} - {price}\u20ac - {status}"
+
             # Add pin icon if Sold Out
             if (c.get('state') or '').strip().lower() == 'sold out':
                 course_id = c.get('id', 'unknown')
                 if course['is_subscribed']:
-                    pin_link = f' <a href="https://t.me/{BOT_USERNAME}?start=pin_-{course_id}">📎</a>'
+                    pin_link = f' <a href="https://t.me/{BOT_USERNAME}?start=pin_-{course_id}">\U0001f4ce Unsubscribe</a>'
                 else:
-                    pin_link = f' <a href="https://t.me/{BOT_USERNAME}?start=pin_{course_id}">📌</a>'
+                    pin_link = f' <a href="https://t.me/{BOT_USERNAME}?start=pin_{course_id}">\U0001f4cc Subscribe</a>'
                 line += pin_link
-                
+
             lines.append(line)
 
     return "\n".join(lines)
@@ -76,7 +67,7 @@ def _format_course_group(courses: list[dict], show_name: bool = True) -> str:
 def format_courses(courses: list[dict]) -> str:
     """Format courses list grouped by name and location"""
     if not courses:
-        return "❌ No courses found."
+        return "\u274c No courses found."
 
     return _format_course_group(courses)
 
@@ -84,7 +75,7 @@ def format_courses(courses: list[dict]) -> str:
 def format_all_courses(courses: list[dict]) -> str:
     """Format all courses grouped by name, then by location"""
     if not courses:
-        return "❌ No courses found."
+        return "\u274c No courses found."
 
     # Group by name
     by_name = {}

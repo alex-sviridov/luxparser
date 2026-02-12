@@ -1,53 +1,22 @@
 # -*- coding: utf-8 -*-
 
 """
-Standalone notification script for INL course availability changes.
-Usage: python bot/notifybot.py [db_path]
+Notification script for INL course availability changes.
 
-Checks for courses updated since the last run, finds subscribers,
-and sends Telegram notifications.
+Can run standalone: python -m bot.notifybot
+Or scheduled via bot/runbot.py's JobQueue.
 """
 
-import os
 import sys
 import logging
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
 
-# Load .env from project root (one level up from bot/)
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(PROJECT_ROOT / ".env")
+from bot.config import BOT_TOKEN, TOUCHFILE, LANGUAGE_FLAGS, setup_logging
+from bot import db
 
-# Accept optional DB path from CLI, otherwise use env variable
-if len(sys.argv) > 1:
-    _db_arg = sys.argv[1]
-    DB_PATH = str(Path(_db_arg).resolve())
-else:
-    DB_PATH = os.environ.get("DB_PATH", "courses.db")
-    if not os.path.isabs(DB_PATH):
-        DB_PATH = str(PROJECT_ROOT / DB_PATH)
-
-# Override db.DB_PATH before any db calls
-import db
-db.DB_PATH = DB_PATH
-
-BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
-TOUCHFILE = PROJECT_ROOT / ".last_notify"
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-
-LANGUAGE_FLAGS = {
-    "English": "\U0001f1ec\U0001f1e7",
-    "French": "\U0001f1eb\U0001f1f7",
-    "Luxembourgish": "\U0001f1f1\U0001f1fa",
-}
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-)
 log = logging.getLogger(__name__)
 
 
@@ -155,4 +124,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    setup_logging()
     main()

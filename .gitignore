@@ -25,9 +25,5 @@ env/
 .DS_Store
 Thumbs.db
 
-# Database
-*.db
-*.sqlite3
-
-# Notify touchfile
-.last_notify
+# Runtime data (DB + touchfile)
+data/

@@ -1,23 +1,21 @@
 # -*- coding: utf-8 -*-
 
-"""## Config and variables"""
+"""Web scraper for INL course data."""
 
-import requests, urllib
+import logging
+import urllib
+
+import requests
 from bs4 import BeautifulSoup
 import sqlite3
-import os
 from datetime import datetime
-from dotenv import load_dotenv
 
-languages = {
-    "French": "https://myinl.inll.lu/language/french-27",
-    "Luxembourgish": "https://myinl.inll.lu/language/luxembourgish-85",
-    "English": "https://myinl.inll.lu/language/english-1"
-}
-base_url = "https://myinl.inll.lu/"
-DB_PATH = os.environ.get("TELEGRAM_BOT_TOKEN")
+from bot.config import DB_PATH, SCRAPER_LANGUAGES, SCRAPER_BASE_URL, setup_logging
 
-"""## Helper functions"""
+languages = SCRAPER_LANGUAGES
+base_url = SCRAPER_BASE_URL
+log = logging.getLogger(__name__)
+
 
 def tourl(url):
     return urllib.parse.urljoin(base_url, url)
@@ -34,14 +32,14 @@ def parse_page_table(url):
             rows = table.find('tbody').find_all('tr')
             return rows
         else:
-            print(f"No table with class 'languageTable' found on {url}")
+            log.warning("No table with class 'languageTable' found on %s", url)
             return []
 
     except requests.exceptions.RequestException as e:
-        print(f"Error fetching {url}: {e}")
+        log.error("Error fetching %s: %s", url, e)
         return []
     except Exception as e:
-        print(f"An unexpected error occurred for {url}: {e}")
+        log.error("An unexpected error occurred for %s: %s", url, e)
         return []
 
 def get_course_types():
@@ -62,14 +60,14 @@ def get_course_types():
                 }
                 course_types.append(course)
             else:
-                print("Row has fewer than 4 columns.")
+                log.warning("Row has fewer than 4 columns.")
     return course_types
 
 def get_courses(course_types):
     """Get filtered courses from course type pages"""
     courses = []
     for course_type in course_types:
-        print(f"Getting {course_type['url']}")
+        log.info("Getting %s", course_type['url'])
         for row in parse_page_table(course_type['url']):
             cols = row.find_all('td')
             if len(cols) >= 6:
@@ -149,7 +147,10 @@ def write_courses_db(courses, db_path):
             inserted += 1
         elif row[1] != course['state']:
             # State changed — update state and updated_at
-            print(f"Course state changed: [{row[0]}] {course['language']} - {course['level']} - {course['name']} - {course['type']} - {course['location']} - {course['schedule']}: {row[1]} > {course['state']}")
+            log.info("Course state changed: [%s] %s - %s - %s - %s - %s - %s: %s > %s",
+                     row[0], course['language'], course['level'], course['name'],
+                     course['type'], course['location'], course['schedule'],
+                     row[1], course['state'])
             cursor.execute('''
                 UPDATE courses SET state = ?, updated_at = ?
                 WHERE id = ?
@@ -159,22 +160,22 @@ def write_courses_db(courses, db_path):
     conn.commit()
     conn.close()
 
-    print(f"Done: {inserted} inserted, {updated} updated (state changed), "
-          f"{len(courses) - inserted - updated} unchanged")
+    log.info("Done: %d inserted, %d updated (state changed), %d unchanged",
+             inserted, updated, len(courses) - inserted - updated)
 
 def main():
-    load_dotenv()
-    
+    setup_logging()
+
     # Get course types from language pages
     course_types = get_course_types()
-    print(f"Found {len(course_types)} course types")
+    log.info("Found %d course types", len(course_types))
 
     # Get detailed courses from each course type page
     courses = get_courses(course_types)
-    print(f"Found {len(courses)} courses")
+    log.info("Found %d courses", len(courses))
 
     # Write to database
-    write_courses_db(courses, os.environ.get("DB_PATH"))
+    write_courses_db(courses, DB_PATH)
 
 if __name__ == "__main__":
     main()
