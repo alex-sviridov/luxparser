@@ -62,28 +62,6 @@ def format_notification(course: dict) -> str:
     return "\n".join(lines)
 
 
-def ve_format_notification(level_key: str, courses: list[dict]) -> str:
-    """Build the HTML notification for a group of VE courses sharing the same level."""
-    flag = LANGUAGE_FLAGS.get(courses[0]["language"], "")
-    lines = [f'{flag} <b>VE Update: {courses[0]["level"]}</b>']
-
-    by_location = {}
-    for c in courses:
-        loc = c["location"]
-        if loc not in by_location:
-            by_location[loc] = []
-        by_location[loc].append(c)
-
-    for location, loc_courses in by_location.items():
-        lines.append(f"\n<b>{location}</b>")
-        for c in loc_courses:
-            emoji = "\U0001f7e2" if c.get("is_available") else "\U0001f534"
-            places = c["places"] if c["places"] else "No"
-            lines.append(f"{emoji} {c['schedule']} - {places} places")
-
-    return "\n".join(lines)
-
-
 def send_message(chat_id: int, text: str) -> bool:
     """Send an HTML message via the Telegram Bot API. Returns True on success."""
     payload = {
@@ -118,44 +96,16 @@ def main() -> None:
     # --- INLL notifications ---
     updated_courses = db.get_recently_updated_courses(last_run)
     if updated_courses:
-        log.info("Found %d updated INLL course(s)", len(updated_courses))
+        log.info("Found %d updated course(s)", len(updated_courses))
         for course in updated_courses:
             subscribers = db.get_subscribers_for_course(course["id"])
             if not subscribers:
                 continue
             message = format_notification(course)
             log.info(
-                "Notifying %d subscriber(s) about INLL course %s (%s %s - %s)",
+                "Notifying %d subscriber(s) about course %s (%s %s - %s)",
                 len(subscribers), course["id"],
                 course["language"], course["level"], course["name"],
-            )
-            for user_id in subscribers:
-                if send_message(user_id, message):
-                    total_sent += 1
-                else:
-                    total_failed += 1
-
-    # --- Vivre Ensemble notifications ---
-    ve_updated = db.ve_get_recently_updated_courses(last_run)
-    if ve_updated:
-        log.info("Found %d updated VE course(s)", len(ve_updated))
-
-        # Group by language_level since subscriptions are per-level
-        by_level = {}
-        for course in ve_updated:
-            key = f'{course["language"]}_{course["level"]}'
-            if key not in by_level:
-                by_level[key] = []
-            by_level[key].append(course)
-
-        for level_key, courses in by_level.items():
-            subscribers = db.get_subscribers_for_course(level_key)
-            if not subscribers:
-                continue
-            message = ve_format_notification(level_key, courses)
-            log.info(
-                "Notifying %d subscriber(s) about VE level %s",
-                len(subscribers), level_key,
             )
             for user_id in subscribers:
                 if send_message(user_id, message):

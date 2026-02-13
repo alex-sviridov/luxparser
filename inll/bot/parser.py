@@ -79,6 +79,7 @@ def get_courses(course_types):
                     "location": cols[0].text.strip(),
                     "schedule": " ".join(cols[1].text.split()),
                     "price": cols[-3].text.strip(),
+                    "reference": cols[-2].text.strip(),
                     "state": cols[-1].text.strip(),
                     "url": tourl(course_type['url'])
                 }
@@ -101,6 +102,7 @@ def write_courses_db(courses, db_path):
             location TEXT,
             schedule TEXT,
             price TEXT,
+            reference TEXT UNIQUE,
             state TEXT,
             url TEXT,
             updated_at TEXT
@@ -112,26 +114,18 @@ def write_courses_db(courses, db_path):
     updated = 0
 
     for course in courses:
-        # Look up existing row by composite key
+        # Look up existing row by unique reference
         cursor.execute('''
             SELECT id, state FROM courses
-            WHERE language = ? AND level = ? AND name = ? AND type = ?
-              AND location = ? AND schedule = ?
-        ''', (
-            course['language'],
-            course['level'],
-            course['name'],
-            course['type'],
-            course['location'],
-            course['schedule'],
-        ))
+            WHERE reference = ?
+        ''', (course['reference'],))
         row = cursor.fetchone()
 
         if row is None:
             # New course — insert
             cursor.execute('''
-                INSERT INTO courses (language, level, name, type, location, schedule, price, state, url, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO courses (language, level, name, type, location, schedule, price, reference, state, url, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 course['language'],
                 course['level'],
@@ -140,6 +134,7 @@ def write_courses_db(courses, db_path):
                 course['location'],
                 course['schedule'],
                 course['price'],
+                course['reference'],
                 course['state'],
                 course['url'],
                 now,
@@ -148,7 +143,7 @@ def write_courses_db(courses, db_path):
         elif row[1] != course['state']:
             # State changed — update state and updated_at
             log.info("Course state changed: [%s] %s - %s - %s - %s - %s - %s: %s > %s",
-                     row[0], course['language'], course['level'], course['name'],
+                     course['reference'], course['language'], course['level'], course['name'],
                      course['type'], course['location'], course['schedule'],
                      row[1], course['state'])
             cursor.execute('''

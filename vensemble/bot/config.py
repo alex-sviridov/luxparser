@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Centralized configuration for the INL bot project."""
+"""Centralized configuration for the Vivre Ensemble bot."""
 
 import os
 import logging
@@ -29,13 +29,21 @@ if not os.path.isabs(DB_PATH):
 # --- Touchfile for notification state ---
 TOUCHFILE = DATA_DIR / ".last_notify"
 
-# --- Scraper URLs ---
-SCRAPER_LANGUAGES = {
-    "French": "https://myinl.inll.lu/language/french-27",
-    "Luxembourgish": "https://myinl.inll.lu/language/luxembourgish-85",
-    "English": "https://myinl.inll.lu/language/english-1",
+# --- API URLs ---
+API_URL = "https://ssl.education.lu/gicea-wsrest/nat/getCoursList"
+PORTAL_URL = "https://ssl.education.lu/ve-portal/#/home"
+
+# --- Language & module mappings ---
+LANGUAGE_MAP = {
+    "EN": "English",
+    "FR": "French",
+    "DE": "German",
 }
-SCRAPER_BASE_URL = "https://myinl.inll.lu/"
+MODULE_MAP = {
+    "VEM1-DFC": "1. Fundamental Rights of Citizen",
+    "VEM2-IEC": "2. The state and municipal institutions",
+    "VEM3-HIE": "3. The history of the Grand Duchy",
+}
 
 # --- Shared constants ---
 LANGUAGE_FLAGS = {
