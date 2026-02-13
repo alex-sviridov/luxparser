@@ -211,7 +211,7 @@ def get_pinned_courses(userid: int, show_unavailable: bool = True) -> list[dict]
 def get_recently_updated_courses(since_iso: str) -> list[dict]:
     """Return VE courses updated after the given ISO timestamp."""
     return _execute_query(
-        f"SELECT * FROM courses WHERE datetime(updated_at) > datetime(?) AND {BASE_FILTER} ORDER BY language, level, location",
+        f"SELECT * FROM courses WHERE datetime(updated_at) > datetime(?) AND {BASE_FILTER} AND {AVAIL_FILTER} ORDER BY language, level, location",
         (since_iso,),
         as_dict=True
     )

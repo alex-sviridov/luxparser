@@ -1,0 +1,7 @@
+- [ ] inll use reference as a unique key
+- [ ] use volume for database storage
+- [ ] schedule as env vars
+- [ ] better notification message
+- [ ] use webhook
+- [ ] add simple statistics
+- [ ] add /feedback
