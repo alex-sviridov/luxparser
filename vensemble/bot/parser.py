@@ -8,20 +8,7 @@ from datetime import datetime
 
 import requests
 
-from bot.config import DB_PATH, setup_logging
-
-API_URL = "https://ssl.education.lu/gicea-wsrest/nat/getCoursList"
-PORTAL_URL = "https://ssl.education.lu/ve-portal/#/home"
-LANGUAGE_MAP = {
-    "EN": "English",
-    "FR": "French",
-    "DE": "German",
-}
-MODULE_MAP = {
-    "VEM1-DFC": "1. Fundamental Rights of Citizen",
-    "VEM2-IEC": "2. The state and municipal institutions",
-    "VEM3-HIE": "3. The history of the Grand Duchy",
-}
+from bot.config import DB_PATH, API_URL, PORTAL_URL, LANGUAGE_MAP, MODULE_MAP, setup_logging
 
 log = logging.getLogger(__name__)
 
@@ -73,7 +60,7 @@ def sync_courses_db(courses, db_path):
     cursor = conn.cursor()
 
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS courses_vensemble (
+        CREATE TABLE IF NOT EXISTS courses (
             id INTEGER PRIMARY KEY,
             code TEXT,
             language TEXT,
@@ -96,7 +83,7 @@ def sync_courses_db(courses, db_path):
     incoming = {c["id"]: c for c in courses}
 
     # Fetch all existing rows (including soft-deleted)
-    cursor.execute("SELECT * FROM courses_vensemble")
+    cursor.execute("SELECT * FROM courses")
     existing_rows = {row["id"]: dict(row) for row in cursor.fetchall()}
 
     inserted = 0
@@ -108,7 +95,7 @@ def sync_courses_db(courses, db_path):
         if course_id not in existing_rows:
             # New course
             cursor.execute('''
-                INSERT INTO courses_vensemble
+                INSERT INTO courses
                     (id, code, language, level, module, name, location, schedule,
                      places, is_available, url, updated_at, deleted_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
@@ -125,7 +112,7 @@ def sync_courses_db(courses, db_path):
             if existing["deleted_at"] is not None:
                 # Previously soft-deleted, now back — un-delete and update all fields
                 cursor.execute('''
-                    UPDATE courses_vensemble
+                    UPDATE courses
                     SET code=?, language=?, level=?, name=?, location=?,
                         schedule=?, places=?, is_available=?, url=?,
                         updated_at=?, deleted_at=NULL
@@ -144,7 +131,7 @@ def sync_courses_db(courses, db_path):
                 log.info("Course %d updated: places %d -> %d",
                          course_id, existing["places"], course["places"])
                 cursor.execute('''
-                    UPDATE courses_vensemble
+                    UPDATE courses
                     SET places=?, is_available=?, updated_at=?
                     WHERE id=?
                 ''', (course["places"], course["is_available"], now, course_id))
@@ -155,7 +142,7 @@ def sync_courses_db(courses, db_path):
     for removed_id in removed_ids:
         if existing_rows[removed_id]["deleted_at"] is None:
             cursor.execute('''
-                UPDATE courses_vensemble
+                UPDATE courses
                 SET deleted_at=?, updated_at=?
                 WHERE id=?
             ''', (now, now, removed_id))

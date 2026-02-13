@@ -1,40 +1,36 @@
-# INL Course Bot
+# Course Bots
 
-Telegram bot that scrapes [INL Luxembourg](https://myinl.inll.lu/) course availability, lets users browse and subscribe to courses, and sends notifications when course status changes.
+This repo contains two independent Telegram bots for course availability tracking in Luxembourg.
+
+## Bots
+
+### [inll/](inll/) — INL Course Bot
+Scrapes [INL Luxembourg](https://myinl.inll.lu/) for language course availability (French, Luxembourgish, English).
+
+### [vensemble/](vensemble/) — Vivre Ensemble Bot
+Fetches civic education course data from the [Vivre Ensemble](https://ssl.education.lu/ve-portal/#/home) API (English, French, German).
 
 ## Setup
 
+Each bot is fully independent. See the README in each directory for setup instructions.
+
 ```bash
-cp .env.example .env        # fill in your values
+cd inll        # or cd vensemble
+cp .env.example .env        # fill in your bot token
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+python -m bot.db             # initialize database
+make parse                   # populate courses from live source
+make run                     # start the bot
 ```
 
-## Running
+## Commands (same for both bots)
 
-```bash
-# Start bot (includes scheduled parser + notifier)
-make run
-
-# Or run subsystems separately
-make parse       # one-off scrape
-make notify      # one-off notification check
-```
-
-## Docker
-
-```bash
-make build                   # build image
-make docker-run              # run bot in container
-make docker-parse            # one-off scrape in container
-make docker-notify           # one-off notification check in container
-```
-
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `TELEGRAM_BOT_TOKEN` | Telegram bot API token | (required) |
-| `DB_PATH` | Path to SQLite database | `./data/courses.db` |
-| `BOT_USERNAME` | Bot username for deep links | (optional) |
+| Command | Description |
+|---------|-------------|
+| `/courses` | Browse all courses |
+| `/available` | Browse available courses only |
+| `/pinned` | Show your subscriptions |
+| `/help` | Usage instructions |
+| `/cancel` | Cancel current selection |

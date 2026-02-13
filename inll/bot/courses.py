@@ -166,7 +166,7 @@ async def show_results(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     loc = context.user_data['location']
     lvl = context.user_data['level']
     userid = update.effective_message.chat.id
-    # TODO: Merge these two into the same function
+
     if data_val == CALLBACK_ALL:
         courses = get_courses_by_level(lang, lvl, loc, show_unavailable=show_un, userid=userid)
         text = format_all_courses(courses)
@@ -201,8 +201,8 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 def build_courses_handler() -> ConversationHandler:
     return ConversationHandler(
         entry_points=[
-            CommandHandler("inll", start_courses),
-            CommandHandler("inll_available", start_courses)
+            CommandHandler("courses", start_courses),
+            CommandHandler("available", start_courses)
         ],
         states={
             State.LANGUAGE: [CallbackQueryHandler(select_location, pattern=r"^lang:")],
